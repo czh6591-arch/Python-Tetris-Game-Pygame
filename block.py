@@ -40,3 +40,16 @@ class Block:
 			tile_rect = pygame.Rect(offset_x + tile.column * self.cell_size, 
 				offset_y + tile.row * self.cell_size, self.cell_size -1, self.cell_size -1)
 			pygame.draw.rect(screen, self.colors[self.id], tile_rect)
+
+	def draw_ghost(self, screen, offset_x, offset_y):
+		tiles = self.get_cell_positions()
+		for tile in tiles:
+			tile_rect = pygame.Rect(offset_x + tile.column * self.cell_size, 
+				offset_y + tile.row * self.cell_size, self.cell_size -1, self.cell_size -1)
+			# 创建半透明颜色
+			color = self.colors[self.id]
+			ghost_color = (color[0], color[1], color[2], 100)  # 透明度为100
+			# 绘制半透明矩形
+			surface = pygame.Surface((self.cell_size -1, self.cell_size -1), pygame.SRCALPHA)
+			surface.fill(ghost_color)
+			screen.blit(surface, tile_rect.topleft)
