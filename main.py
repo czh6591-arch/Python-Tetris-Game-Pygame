@@ -15,6 +15,7 @@ SCREEN_HEIGHT = 620
 title_font = pygame.font.Font(None, 40)
 large_font = pygame.font.Font(None, 80)
 menu_font = pygame.font.Font(None, 50)
+small_font = pygame.font.Font(None, 30)
 
 screen = pygame.display.set_mode((SCREEN_WIDTH_SINGLE, SCREEN_HEIGHT))
 pygame.display.set_caption("Python Tetris")
@@ -26,32 +27,42 @@ game_state = MENU
 GAME_UPDATE_P1 = pygame.USEREVENT + 1
 GAME_UPDATE_P2 = pygame.USEREVENT + 2
 
+def draw_text_wrapped(screen, text, font, color, center_x, start_y, line_spacing=35):
+	lines = text.split('\n')
+	for i, line in enumerate(lines):
+		surface = font.render(line, True, color)
+		rect = surface.get_rect(centerx=center_x, centery=start_y + i * line_spacing)
+		screen.blit(surface, rect)
+
 def draw_menu(screen):
 	screen.fill(Colors.dark_blue)
 	
 	title_surface = large_font.render("TETRIS", True, Colors.cyan)
-	title_rect = title_surface.get_rect(centerx = SCREEN_WIDTH_SINGLE // 2, centery = 150)
+	title_rect = title_surface.get_rect(centerx = SCREEN_WIDTH_SINGLE // 2, centery = 120)
 	screen.blit(title_surface, title_rect)
 	
 	menu_title = title_font.render("Select Game Mode", True, Colors.white)
-	menu_title_rect = menu_title.get_rect(centerx = SCREEN_WIDTH_SINGLE // 2, centery = 250)
+	menu_title_rect = menu_title.get_rect(centerx = SCREEN_WIDTH_SINGLE // 2, centery = 200)
 	screen.blit(menu_title, menu_title_rect)
 	
 	option1 = menu_font.render("1 - Single Player", True, Colors.green)
-	option1_rect = option1.get_rect(centerx = SCREEN_WIDTH_SINGLE // 2, centery = 330)
+	option1_rect = option1.get_rect(centerx = SCREEN_WIDTH_SINGLE // 2, centery = 280)
 	screen.blit(option1, option1_rect)
 	
 	option2 = menu_font.render("2 - Two Players", True, Colors.orange)
-	option2_rect = option2.get_rect(centerx = SCREEN_WIDTH_SINGLE // 2, centery = 400)
+	option2_rect = option2.get_rect(centerx = SCREEN_WIDTH_SINGLE // 2, centery = 340)
 	screen.blit(option2, option2_rect)
 	
-	instruction1 = title_font.render("P1: A=Left, D=Right, W=Rotate, S=Hard Drop", True, Colors.white)
-	instruction1_rect = instruction1.get_rect(centerx = SCREEN_WIDTH_SINGLE // 2, centery = 480)
-	screen.blit(instruction1, instruction1_rect)
+	p1_instructions = "Player 1 (Green):\nA = Left  |  D = Right  |  W = Rotate  |  S = Hard Drop"
+	draw_text_wrapped(screen, p1_instructions, small_font, Colors.green, SCREEN_WIDTH_SINGLE // 2, 420)
 	
-	instruction2 = title_font.render("P2: Left=Left, Right=Right, Up=Rotate, Down=Hard Drop", True, Colors.white)
-	instruction2_rect = instruction2.get_rect(centerx = SCREEN_WIDTH_SINGLE // 2, centery = 520)
-	screen.blit(instruction2, instruction2_rect)
+	p2_instructions = "Player 2 (Orange):\n<- = Left  |  -> = Right  |  ^ = Rotate  |  v = Hard Drop"
+	draw_text_wrapped(screen, p2_instructions, small_font, Colors.orange, SCREEN_WIDTH_SINGLE // 2, 480)
+	
+	esc_instructions = "Press ESC to return to menu"
+	esc_surface = small_font.render(esc_instructions, True, Colors.white)
+	esc_rect = esc_surface.get_rect(centerx = SCREEN_WIDTH_SINGLE // 2, centery = 560)
+	screen.blit(esc_surface, esc_rect)
 	
 	pygame.display.update()
 
@@ -59,26 +70,32 @@ def draw_single_game(screen, game):
 	score_surface = title_font.render("Score", True, Colors.white)
 	next_surface = title_font.render("Next", True, Colors.white)
 	game_over_surface = title_font.render("GAME OVER", True, Colors.white)
-	controls_surface = title_font.render("A=Left D=Right W/Up=Rotate S=Hard Drop", True, Colors.light_blue)
+	restart_surface = small_font.render("Press SPACE to restart, ESC for menu", True, Colors.white)
+	controls_surface = small_font.render("A=Left | D=Right | W/Up=Rotate | S=Hard Drop | Down=Move", True, Colors.white)
 
 	score_rect = pygame.Rect(320, 55, 170, 60)
 	next_rect = pygame.Rect(320, 215, 170, 180)
+	info_bg_rect = pygame.Rect(5, 580, 490, 35)
 
 	score_value_surface = title_font.render(str(game.score), True, Colors.white)
 
 	screen.fill(Colors.dark_blue)
 	screen.blit(score_surface, (365, 20, 50, 50))
 	screen.blit(next_surface, (375, 180, 50, 50))
-	screen.blit(controls_surface, (10, 585, 50, 50))
-
-	if game.game_over == True:
-		screen.blit(game_over_surface, (320, 450, 50, 50))
 
 	pygame.draw.rect(screen, Colors.light_blue, score_rect, 0, 10)
 	screen.blit(score_value_surface, score_value_surface.get_rect(centerx = score_rect.centerx, 
 		centery = score_rect.centery))
 	pygame.draw.rect(screen, Colors.light_blue, next_rect, 0, 10)
+	
 	game.draw(screen, 270, 270, 255, 255)
+
+	if game.game_over == True:
+		screen.blit(game_over_surface, (320, 450, 50, 50))
+		screen.blit(restart_surface, restart_surface.get_rect(centerx = SCREEN_WIDTH_SINGLE // 2, centery = 500))
+
+	pygame.draw.rect(screen, Colors.dark_grey, info_bg_rect, 0, 5)
+	screen.blit(controls_surface, controls_surface.get_rect(centerx = SCREEN_WIDTH_SINGLE // 2, centery = 597))
 
 	pygame.display.update()
 
@@ -146,10 +163,22 @@ def draw_two_player_game(screen, game1, game2):
 		game_over_p2 = title_font.render("GAME OVER P2", True, Colors.red)
 		screen.blit(game_over_p2, (480, 300, 50, 50))
 	
-	controls1 = title_font.render("P1: A/D=Move W=Rotate S=Drop", True, Colors.green)
-	screen.blit(controls1, (10, 585, 50, 50))
-	controls2 = title_font.render("P2: Arrows=Move Up=Rotate Down=Drop", True, Colors.orange)
-	screen.blit(controls2, (430, 585, 50, 50))
+	if game1.game_over and game2.game_over:
+		both_over = small_font.render("Press SPACE to restart, ESC for menu", True, Colors.white)
+		screen.blit(both_over, both_over.get_rect(centerx = SCREEN_WIDTH_TWO // 2, centery = 400))
+	
+	info_bg_rect1 = pygame.Rect(5, 580, 415, 35)
+	info_bg_rect2 = pygame.Rect(430, 580, 415, 35)
+	pygame.draw.rect(screen, Colors.dark_grey, info_bg_rect1, 0, 5)
+	pygame.draw.rect(screen, Colors.dark_grey, info_bg_rect2, 0, 5)
+	
+	controls1 = small_font.render("P1: A=Left | D=Right | W=Rotate | S=Drop", True, Colors.green)
+	controls1_rect = controls1.get_rect(centerx = 212, centery = 597)
+	screen.blit(controls1, controls1_rect)
+	
+	controls2 = small_font.render("P2: <-=Left | ->=Right | ^=Rotate | v=Drop", True, Colors.orange)
+	controls2_rect = controls2.get_rect(centerx = 637, centery = 597)
+	screen.blit(controls2, controls2_rect)
 	
 	pygame.display.update()
 
