@@ -59,3 +59,30 @@ class Block:
 			color = self.colors[self.id]
 			temp_surface.fill((color[0], color[1], color[2], alpha))
 			screen.blit(temp_surface, tile_rect.topleft)
+
+	def draw_preview(self, screen, center_x, center_y, preview_size=20):
+		tiles = self.cells[self.rotation_state]
+		if not tiles:
+			return
+		
+		min_row = min(t.row for t in tiles)
+		max_row = max(t.row for t in tiles)
+		min_col = min(t.column for t in tiles)
+		max_col = max(t.column for t in tiles)
+		
+		width = (max_col - min_col + 1) * preview_size
+		height = (max_row - min_row + 1) * preview_size
+		
+		start_x = center_x - width // 2
+		start_y = center_y - height // 2
+		
+		for tile in tiles:
+			rel_row = tile.row - min_row
+			rel_col = tile.column - min_col
+			tile_rect = pygame.Rect(
+				start_x + rel_col * preview_size,
+				start_y + rel_row * preview_size,
+				preview_size - 1,
+				preview_size - 1
+			)
+			pygame.draw.rect(screen, self.colors[self.id], tile_rect)

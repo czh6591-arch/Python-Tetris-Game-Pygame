@@ -16,6 +16,7 @@ title_font = pygame.font.Font(None, 40)
 large_font = pygame.font.Font(None, 80)
 menu_font = pygame.font.Font(None, 50)
 small_font = pygame.font.Font(None, 30)
+tiny_font = pygame.font.Font(None, 24)
 
 screen = pygame.display.set_mode((SCREEN_WIDTH_SINGLE, SCREEN_HEIGHT))
 pygame.display.set_caption("Python Tetris")
@@ -71,7 +72,7 @@ def draw_single_game(screen, game):
 	next_surface = title_font.render("Next", True, Colors.white)
 	game_over_surface = title_font.render("GAME OVER", True, Colors.white)
 	restart_surface = small_font.render("Press SPACE to restart, ESC for menu", True, Colors.white)
-	controls_surface = small_font.render("A=Left | D=Right | W/Up=Rotate | S=Hard Drop | Down=Move", True, Colors.white)
+	controls_surface = tiny_font.render("A=Left | D=Right | W/Up=Rotate | S=Hard Drop | Down=Move", True, Colors.white)
 
 	score_rect = pygame.Rect(320, 55, 170, 60)
 	next_rect = pygame.Rect(320, 215, 170, 180)
@@ -80,6 +81,12 @@ def draw_single_game(screen, game):
 	score_value_surface = title_font.render(str(game.score), True, Colors.white)
 
 	screen.fill(Colors.dark_blue)
+	
+	game.grid.draw(screen)
+	ghost_offset = game.get_ghost_offset()
+	game.current_block.draw_ghost(screen, game.grid_offset_x, game.grid_offset_y, ghost_offset)
+	game.current_block.draw(screen, game.grid_offset_x, game.grid_offset_y)
+	
 	screen.blit(score_surface, (365, 20, 50, 50))
 	screen.blit(next_surface, (375, 180, 50, 50))
 
@@ -88,7 +95,7 @@ def draw_single_game(screen, game):
 		centery = score_rect.centery))
 	pygame.draw.rect(screen, Colors.light_blue, next_rect, 0, 10)
 	
-	game.draw(screen, 270, 270, 255, 255)
+	game.next_block.draw_preview(screen, 405, 305, 25)
 
 	if game.game_over == True:
 		screen.blit(game_over_surface, (320, 450, 50, 50))
@@ -102,82 +109,82 @@ def draw_single_game(screen, game):
 def draw_two_player_game(screen, game1, game2):
 	screen.fill(Colors.dark_blue)
 	
-	p1_label = title_font.render("P1", True, Colors.green)
-	screen.blit(p1_label, (120, 5, 50, 50))
+	p1_bg = pygame.Rect(10, 10, 405, 555)
+	p2_bg = pygame.Rect(435, 10, 405, 555)
+	pygame.draw.rect(screen, (50, 50, 80), p1_bg, 0, 10)
+	pygame.draw.rect(screen, (50, 50, 80), p2_bg, 0, 10)
 	
-	p1_score_label = title_font.render("Score", True, Colors.white)
-	screen.blit(p1_score_label, (300, 20, 50, 50))
-	p1_score_rect = pygame.Rect(290, 55, 100, 60)
-	pygame.draw.rect(screen, Colors.light_blue, p1_score_rect, 0, 10)
-	p1_score_value = title_font.render(str(game1.score), True, Colors.white)
-	screen.blit(p1_score_value, p1_score_value.get_rect(centerx = p1_score_rect.centerx, centery = p1_score_rect.centery))
+	p1_label_bg = pygame.Rect(10, 10, 405, 35)
+	p2_label_bg = pygame.Rect(435, 10, 405, 35)
+	pygame.draw.rect(screen, Colors.green, p1_label_bg, 0, 10)
+	pygame.draw.rect(screen, Colors.orange, p2_label_bg, 0, 10)
 	
-	p1_next_label = title_font.render("Next", True, Colors.white)
-	screen.blit(p1_next_label, (305, 140, 50, 50))
-	p1_next_rect = pygame.Rect(290, 170, 100, 100)
-	pygame.draw.rect(screen, Colors.light_blue, p1_next_rect, 0, 10)
+	p1_label = title_font.render("PLAYER 1", True, Colors.white)
+	p1_label_rect = p1_label.get_rect(centerx = 212, centery = 27)
+	screen.blit(p1_label, p1_label_rect)
 	
-	p2_label = title_font.render("P2", True, Colors.orange)
-	screen.blit(p2_label, (550, 5, 50, 50))
-	
-	p2_score_label = title_font.render("Score", True, Colors.white)
-	screen.blit(p2_score_label, (730, 20, 50, 50))
-	p2_score_rect = pygame.Rect(720, 55, 100, 60)
-	pygame.draw.rect(screen, Colors.light_blue, p2_score_rect, 0, 10)
-	p2_score_value = title_font.render(str(game2.score), True, Colors.white)
-	screen.blit(p2_score_value, p2_score_value.get_rect(centerx = p2_score_rect.centerx, centery = p2_score_rect.centery))
-	
-	p2_next_label = title_font.render("Next", True, Colors.white)
-	screen.blit(p2_next_label, (735, 140, 50, 50))
-	p2_next_rect = pygame.Rect(720, 170, 100, 100)
-	pygame.draw.rect(screen, Colors.light_blue, p2_next_rect, 0, 10)
+	p2_label = title_font.render("PLAYER 2", True, Colors.white)
+	p2_label_rect = p2_label.get_rect(centerx = 637, centery = 27)
+	screen.blit(p2_label, p2_label_rect)
 	
 	game1.grid.draw(screen)
 	ghost_offset1 = game1.get_ghost_offset()
 	game1.current_block.draw_ghost(screen, game1.grid_offset_x, game1.grid_offset_y, ghost_offset1)
 	game1.current_block.draw(screen, game1.grid_offset_x, game1.grid_offset_y)
 	
-	if game1.next_block.id == 3:
-		game1.next_block.draw(screen, 300, 210)
-	elif game1.next_block.id == 4:
-		game1.next_block.draw(screen, 300, 200)
-	else:
-		game1.next_block.draw(screen, 305, 195)
-	
 	game2.grid.draw(screen)
 	ghost_offset2 = game2.get_ghost_offset()
 	game2.current_block.draw_ghost(screen, game2.grid_offset_x, game2.grid_offset_y, ghost_offset2)
 	game2.current_block.draw(screen, game2.grid_offset_x, game2.grid_offset_y)
 	
-	if game2.next_block.id == 3:
-		game2.next_block.draw(screen, 730, 210)
-	elif game2.next_block.id == 4:
-		game2.next_block.draw(screen, 730, 200)
-	else:
-		game2.next_block.draw(screen, 735, 195)
+	p1_score_label = small_font.render("SCORE", True, Colors.white)
+	screen.blit(p1_score_label, (335, 55, 50, 50))
+	p1_score_rect = pygame.Rect(330, 80, 75, 45)
+	pygame.draw.rect(screen, Colors.light_blue, p1_score_rect, 0, 8)
+	p1_score_value = title_font.render(str(game1.score), True, Colors.white)
+	screen.blit(p1_score_value, p1_score_value.get_rect(centerx = p1_score_rect.centerx, centery = p1_score_rect.centery))
+	
+	p1_next_label = small_font.render("NEXT", True, Colors.white)
+	screen.blit(p1_next_label, (340, 145, 50, 50))
+	p1_next_rect = pygame.Rect(330, 175, 75, 80)
+	pygame.draw.rect(screen, Colors.light_blue, p1_next_rect, 0, 8)
+	game1.next_block.draw_preview(screen, 367, 215, 18)
+	
+	p2_score_label = small_font.render("SCORE", True, Colors.white)
+	screen.blit(p2_score_label, (760, 55, 50, 50))
+	p2_score_rect = pygame.Rect(755, 80, 75, 45)
+	pygame.draw.rect(screen, Colors.light_blue, p2_score_rect, 0, 8)
+	p2_score_value = title_font.render(str(game2.score), True, Colors.white)
+	screen.blit(p2_score_value, p2_score_value.get_rect(centerx = p2_score_rect.centerx, centery = p2_score_rect.centery))
+	
+	p2_next_label = small_font.render("NEXT", True, Colors.white)
+	screen.blit(p2_next_label, (765, 145, 50, 50))
+	p2_next_rect = pygame.Rect(755, 175, 75, 80)
+	pygame.draw.rect(screen, Colors.light_blue, p2_next_rect, 0, 8)
+	game2.next_block.draw_preview(screen, 792, 215, 18)
 	
 	if game1.game_over:
-		game_over_p1 = title_font.render("GAME OVER P1", True, Colors.red)
-		screen.blit(game_over_p1, (50, 300, 50, 50))
+		game_over_p1 = title_font.render("GAME OVER", True, Colors.red)
+		screen.blit(game_over_p1, game_over_p1.get_rect(centerx = 165, centery = 320))
 	if game2.game_over:
-		game_over_p2 = title_font.render("GAME OVER P2", True, Colors.red)
-		screen.blit(game_over_p2, (480, 300, 50, 50))
+		game_over_p2 = title_font.render("GAME OVER", True, Colors.red)
+		screen.blit(game_over_p2, game_over_p2.get_rect(centerx = 590, centery = 320))
 	
 	if game1.game_over and game2.game_over:
 		both_over = small_font.render("Press SPACE to restart, ESC for menu", True, Colors.white)
 		screen.blit(both_over, both_over.get_rect(centerx = SCREEN_WIDTH_TWO // 2, centery = 400))
 	
-	info_bg_rect1 = pygame.Rect(5, 580, 415, 35)
-	info_bg_rect2 = pygame.Rect(430, 580, 415, 35)
+	info_bg_rect1 = pygame.Rect(10, 575, 405, 35)
+	info_bg_rect2 = pygame.Rect(435, 575, 405, 35)
 	pygame.draw.rect(screen, Colors.dark_grey, info_bg_rect1, 0, 5)
 	pygame.draw.rect(screen, Colors.dark_grey, info_bg_rect2, 0, 5)
 	
-	controls1 = small_font.render("P1: A=Left | D=Right | W=Rotate | S=Drop", True, Colors.green)
-	controls1_rect = controls1.get_rect(centerx = 212, centery = 597)
+	controls1 = tiny_font.render("A=Left | D=Right | W=Rotate | S=Drop", True, Colors.green)
+	controls1_rect = controls1.get_rect(centerx = 212, centery = 592)
 	screen.blit(controls1, controls1_rect)
 	
-	controls2 = small_font.render("P2: <-=Left | ->=Right | ^=Rotate | v=Drop", True, Colors.orange)
-	controls2_rect = controls2.get_rect(centerx = 637, centery = 597)
+	controls2 = tiny_font.render("<-=Left | ->=Right | ^=Rotate | v=Drop", True, Colors.orange)
+	controls2_rect = controls2.get_rect(centerx = 637, centery = 592)
 	screen.blit(controls2, controls2_rect)
 	
 	pygame.display.update()
@@ -203,8 +210,8 @@ while True:
 				elif event.key == pygame.K_2:
 					game_state = PLAYING_TWO
 					screen = pygame.display.set_mode((SCREEN_WIDTH_TWO, SCREEN_HEIGHT))
-					game_p1 = Game(grid_offset_x=11, grid_offset_y=11, play_music=True)
-					game_p2 = Game(grid_offset_x=441, grid_offset_y=11, play_music=False)
+					game_p1 = Game(grid_offset_x=20, grid_offset_y=55, play_music=True)
+					game_p2 = Game(grid_offset_x=445, grid_offset_y=55, play_music=False)
 					pygame.time.set_timer(GAME_UPDATE_P1, 200)
 					pygame.time.set_timer(GAME_UPDATE_P2, 200)
 		
