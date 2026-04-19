@@ -24,6 +24,14 @@ class Block:
 			moved_tiles.append(position)
 		return moved_tiles
 
+	def get_cell_positions_with_offset(self, extra_rows, extra_cols):
+		tiles = self.cells[self.rotation_state]
+		moved_tiles = []
+		for position in tiles:
+			position = Position(position.row + self.row_offset + extra_rows, position.column + self.column_offset + extra_cols)
+			moved_tiles.append(position)
+		return moved_tiles
+
 	def rotate(self):
 		self.rotation_state += 1
 		if self.rotation_state == len(self.cells):
@@ -40,3 +48,14 @@ class Block:
 			tile_rect = pygame.Rect(offset_x + tile.column * self.cell_size, 
 				offset_y + tile.row * self.cell_size, self.cell_size -1, self.cell_size -1)
 			pygame.draw.rect(screen, self.colors[self.id], tile_rect)
+
+	def draw_ghost(self, screen, offset_x, offset_y, extra_row_offset=0):
+		tiles = self.get_cell_positions_with_offset(extra_row_offset, 0)
+		for tile in tiles:
+			tile_rect = pygame.Rect(offset_x + tile.column * self.cell_size, 
+				offset_y + tile.row * self.cell_size, self.cell_size -1, self.cell_size -1)
+			alpha = 64
+			temp_surface = pygame.Surface((self.cell_size -1, self.cell_size -1), pygame.SRCALPHA)
+			color = self.colors[self.id]
+			temp_surface.fill((color[0], color[1], color[2], alpha))
+			screen.blit(temp_surface, tile_rect.topleft)
