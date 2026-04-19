@@ -4,8 +4,10 @@ import random
 import pygame
 
 class Game:
-	def __init__(self):
-		self.grid = Grid()
+	def __init__(self, grid_offset_x=11, grid_offset_y=11, play_music=True):
+		self.grid_offset_x = grid_offset_x
+		self.grid_offset_y = grid_offset_y
+		self.grid = Grid(grid_offset_x, grid_offset_y)
 		self.blocks = [IBlock(), JBlock(), LBlock(), OBlock(), SBlock(), TBlock(), ZBlock()]
 		self.current_block = self.get_random_block()
 		self.next_block = self.get_random_block()
@@ -13,9 +15,11 @@ class Game:
 		self.score = 0
 		self.rotate_sound = pygame.mixer.Sound("Sounds/rotate.ogg")
 		self.clear_sound = pygame.mixer.Sound("Sounds/clear.ogg")
+		self.play_music = play_music
 
-		pygame.mixer.music.load("Sounds/music.ogg")
-		pygame.mixer.music.play(-1)
+		if play_music:
+			pygame.mixer.music.load("Sounds/music.ogg")
+			pygame.mixer.music.play(-1)
 
 	def update_score(self, lines_cleared, move_down_points):
 		if lines_cleared == 1:
@@ -63,11 +67,12 @@ class Game:
 			self.game_over = True
 
 	def reset(self):
-		self.grid.reset()
+		self.grid = Grid(self.grid_offset_x, self.grid_offset_y)
 		self.blocks = [IBlock(), JBlock(), LBlock(), OBlock(), SBlock(), TBlock(), ZBlock()]
 		self.current_block = self.get_random_block()
 		self.next_block = self.get_random_block()
 		self.score = 0
+		self.game_over = False
 
 	def block_fits(self):
 		tiles = self.current_block.get_cell_positions()
@@ -90,13 +95,42 @@ class Game:
 				return False
 		return True
 
-	def draw(self, screen):
+	def block_inside_at_position(self, extra_row_offset):
+		tiles = self.current_block.get_cell_positions_with_offset(extra_row_offset, 0)
+		for tile in tiles:
+			if self.grid.is_inside(tile.row, tile.column) == False:
+				return False
+		return True
+
+	def block_fits_at_position(self, extra_row_offset):
+		tiles = self.current_block.get_cell_positions_with_offset(extra_row_offset, 0)
+		for tile in tiles:
+			if self.grid.is_empty(tile.row, tile.column) == False:
+				return False
+		return True
+
+	def get_ghost_offset(self):
+		drop_distance = 0
+		while self.block_inside_at_position(drop_distance + 1) and self.block_fits_at_position(drop_distance + 1):
+			drop_distance += 1
+		return drop_distance
+
+	def hard_drop(self):
+		drop_distance = self.get_ghost_offset()
+		if drop_distance > 0:
+			self.current_block.move(drop_distance, 0)
+			self.update_score(0, drop_distance * 2)
+		self.lock_block()
+
+	def draw(self, screen, next_offset_x=270, next_offset_y=270, next_offset_i=255, next_offset_o=255):
 		self.grid.draw(screen)
-		self.current_block.draw(screen, 11, 11)
+		ghost_offset = self.get_ghost_offset()
+		self.current_block.draw_ghost(screen, self.grid_offset_x, self.grid_offset_y, ghost_offset)
+		self.current_block.draw(screen, self.grid_offset_x, self.grid_offset_y)
 
 		if self.next_block.id == 3:
-			self.next_block.draw(screen, 255, 290)
+			self.next_block.draw(screen, next_offset_i, 290)
 		elif self.next_block.id == 4:
-			self.next_block.draw(screen, 255, 280)
+			self.next_block.draw(screen, next_offset_o, 280)
 		else:
-			self.next_block.draw(screen, 270, 270)
+			self.next_block.draw(screen, next_offset_x, next_offset_y)
