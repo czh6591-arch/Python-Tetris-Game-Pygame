@@ -4,6 +4,8 @@ import random
 import pygame
 
 class Game:
+	_music_started = False
+
 	def __init__(self):
 		self.grid = Grid()
 		self.blocks = [IBlock(), JBlock(), LBlock(), OBlock(), SBlock(), TBlock(), ZBlock()]
@@ -14,8 +16,10 @@ class Game:
 		self.rotate_sound = pygame.mixer.Sound("Sounds/rotate.ogg")
 		self.clear_sound = pygame.mixer.Sound("Sounds/clear.ogg")
 
-		pygame.mixer.music.load("Sounds/music.ogg")
-		pygame.mixer.music.play(-1)
+		if not Game._music_started:
+			pygame.mixer.music.load("Sounds/music.ogg")
+			pygame.mixer.music.play(-1)
+			Game._music_started = True
 
 	def update_score(self, lines_cleared, move_down_points):
 		if lines_cleared == 1:
@@ -48,6 +52,25 @@ class Game:
 		if self.block_inside() == False or self.block_fits() == False:
 			self.current_block.move(-1, 0)
 			self.lock_block()
+
+	def hard_drop(self):
+		while True:
+			self.current_block.move(1, 0)
+			if self.block_inside() == False or self.block_fits() == False:
+				self.current_block.move(-1, 0)
+				self.lock_block()
+				break
+
+	def get_ghost_drop_distance(self):
+		distance = 0
+		while True:
+			self.current_block.move(1, 0)
+			if self.block_inside() == False or self.block_fits() == False:
+				self.current_block.move(-1, 0)
+				break
+			distance += 1
+		self.current_block.move(-distance, 0)
+		return distance
 
 	def lock_block(self):
 		tiles = self.current_block.get_cell_positions()
@@ -90,13 +113,19 @@ class Game:
 				return False
 		return True
 
-	def draw(self, screen):
-		self.grid.draw(screen)
-		self.current_block.draw(screen, 11, 11)
+	def draw(self, screen, offset_x=11, offset_y=11):
+		self.grid.draw(screen, offset_x, offset_y)
+		ghost_distance = self.get_ghost_drop_distance()
+		if ghost_distance > 0:
+			self.current_block.move(ghost_distance, 0)
+			self.current_block.draw_ghost(screen, offset_x, offset_y)
+			self.current_block.move(-ghost_distance, 0)
+		self.current_block.draw(screen, offset_x, offset_y)
 
+	def draw_next(self, screen, next_rect_x, next_rect_y):
 		if self.next_block.id == 3:
-			self.next_block.draw(screen, 255, 290)
+			self.next_block.draw(screen, next_rect_x - 15, next_rect_y + 20)
 		elif self.next_block.id == 4:
-			self.next_block.draw(screen, 255, 280)
+			self.next_block.draw(screen, next_rect_x - 15, next_rect_y + 10)
 		else:
-			self.next_block.draw(screen, 270, 270)
+			self.next_block.draw(screen, next_rect_x, next_rect_y)
