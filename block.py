@@ -37,6 +37,19 @@ class Block:
 	def draw(self, screen, offset_x, offset_y):
 		tiles = self.get_cell_positions()
 		for tile in tiles:
-			tile_rect = pygame.Rect(offset_x + tile.column * self.cell_size, 
+			tile_rect = pygame.Rect(offset_x + tile.column * self.cell_size,
 				offset_y + tile.row * self.cell_size, self.cell_size -1, self.cell_size -1)
 			pygame.draw.rect(screen, self.colors[self.id], tile_rect)
+
+	def draw_ghost(self, screen, offset_x, offset_y, ghost_row_offset):
+		original_offset = self.row_offset
+		self.row_offset = ghost_row_offset
+		tiles = self.get_cell_positions()
+		self.row_offset = original_offset
+		color = self.colors[self.id]
+		alpha_color = (color[0], color[1], color[2], int(255 * 0.25))
+		for tile in tiles:
+			ghost_surface = pygame.Surface((self.cell_size - 1, self.cell_size - 1), pygame.SRCALPHA)
+			pygame.draw.rect(ghost_surface, alpha_color, ghost_surface.get_rect())
+			screen.blit(ghost_surface, (offset_x + tile.column * self.cell_size,
+				offset_y + tile.row * self.cell_size))
