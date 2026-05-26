@@ -34,9 +34,19 @@ class Block:
 		if self.rotation_state == -1:
 			self.rotation_state = len(self.cells) - 1
 
-	def draw(self, screen, offset_x, offset_y):
+	def draw(self, screen, offset_x=0, offset_y=0, ghost=False):
 		tiles = self.get_cell_positions()
 		for tile in tiles:
-			tile_rect = pygame.Rect(offset_x + tile.column * self.cell_size, 
-				offset_y + tile.row * self.cell_size, self.cell_size -1, self.cell_size -1)
-			pygame.draw.rect(screen, self.colors[self.id], tile_rect)
+			tile_rect = pygame.Rect(
+				offset_x + tile.column * self.cell_size,
+				offset_y + tile.row * self.cell_size,
+				self.cell_size - 1,
+				self.cell_size - 1
+			)
+			if ghost:
+				# 25% opacity: alpha = 255 * 0.25 = 64
+				ghost_surface = pygame.Surface((self.cell_size - 1, self.cell_size - 1), pygame.SRCALPHA)
+				ghost_surface.fill((*self.colors[self.id], 64))
+				screen.blit(ghost_surface, (int(tile_rect.x), int(tile_rect.y)))
+			else:
+				pygame.draw.rect(screen, self.colors[self.id], tile_rect)
