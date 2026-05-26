@@ -68,6 +68,7 @@ class Game:
 		self.current_block = self.get_random_block()
 		self.next_block = self.get_random_block()
 		self.score = 0
+		self.game_over = False
 
 	def block_fits(self):
 		tiles = self.current_block.get_cell_positions()
@@ -90,13 +91,62 @@ class Game:
 				return False
 		return True
 
-	def draw(self, screen):
-		self.grid.draw(screen)
-		self.current_block.draw(screen, 11, 11)
+	# ---------- New: hard drop ----------
+	def hard_drop(self):
+		"""Drop the current block to the lowest valid position and lock it."""
+		rows_dropped = 0
+		while True:
+			self.current_block.move(1, 0)
+			if self.block_inside() and self.block_fits():
+				rows_dropped += 1
+			else:
+				self.current_block.move(-1, 0)
+				break
+		self.lock_block()
+		return rows_dropped
 
-		if self.next_block.id == 3:
-			self.next_block.draw(screen, 255, 290)
-		elif self.next_block.id == 4:
-			self.next_block.draw(screen, 255, 280)
-		else:
-			self.next_block.draw(screen, 270, 270)
+	# ---------- New: ghost (drop preview) ----------
+	def _get_ghost_row_offset(self):
+		"""Return the row_offset the block would have when landed."""
+		original_row = self.current_block.row_offset
+		while True:
+			self.current_block.move(1, 0)
+			if not (self.block_inside() and self.block_fits()):
+				self.current_block.move(-1, 0)
+				break
+		ghost_row = self.current_block.row_offset
+		self.current_block.row_offset = original_row
+		return ghost_row
+
+	def draw_ghost(self, screen, offset_x, offset_y):
+		"""Draw the current block's ghost (landing position) at 25% opacity."""
+		if self.game_over:
+			return
+		original_row = self.current_block.row_offset
+		self.current_block.row_offset = self._get_ghost_row_offset()
+		self.current_block.draw(screen, offset_x, offset_y, ghost=True)
+		self.current_block.row_offset = original_row
+
+	# ---------- Drawing ----------
+	def draw_next_block(self, screen, center_x, center_y):
+		"""Draw the next-block preview centered at (center_x, center_y)."""
+		tiles = self.next_block.get_cell_positions()
+		min_col = min(t.column for t in tiles)
+		max_col = max(t.column for t in tiles)
+		min_row = min(t.row for t in tiles)
+		max_row = max(t.row for t in tiles)
+		block_w = (max_col - min_col + 1) * self.next_block.cell_size
+		block_h = (max_row - min_row + 1) * self.next_block.cell_size
+		cell = self.next_block.cell_size
+		offset_x = center_x - block_w / 2 - min_col * cell
+		offset_y = center_y - block_h / 2 - min_row * cell
+		self.next_block.draw(screen, int(offset_x), int(offset_y))
+
+	def draw(self, screen, offset_x=11, offset_y=11,
+	         next_center_x=None, next_center_y=None):
+		self.grid.draw(screen, offset_x, offset_y)
+		if not self.game_over:
+			self.draw_ghost(screen, offset_x, offset_y)
+		self.current_block.draw(screen, offset_x, offset_y)
+		if next_center_x is not None and next_center_y is not None:
+			self.draw_next_block(screen, next_center_x, next_center_y)
